@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Duplo Vlak – Ovladač</title>
+    <style>
+        /* Základní reset a proměnné pro moderní tmavý/kontrastní vzhled */
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-yellow: #f59e0b;
+            --border-color: #334155;
+            --radius-lg: 20px;
+            --radius-md: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent; /* Vypnutí modrého blikání na iOS */
+            user-select: none; /* Zabránění označení textu při rychlém mačkání */
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+            padding-bottom: 32px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Hlavička */
+        header {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .title-group h1 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        /* Stavový štítek */
+        .status-badge {
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background-color: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .status-badge.connected {
+            background-color: rgba(16, 185, 129, 0.15);
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--accent-red);
+        }
+
+        .status-badge.connected .status-dot {
+            background-color: var(--accent-green);
+            box-shadow: 0 0 8px var(--accent-green);
+        }
+
+        /* Tlačítko připojit / odpojit */
+        .btn-connect {
+            width: 100%;
+            padding: 14px;
+            border-radius: var(--radius-md);
+            border: none;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.4);
+            cursor: pointer;
+            transition: transform 0.1s ease, opacity 0.2s ease;
+        }
+
+        .btn-connect.disconnect {
+            background: linear-gradient(135deg, #475569, #334155);
+            box-shadow: none;
+        }
+
+        .btn-connect:active {
+            transform: scale(0.97);
+        }
+
+        /* Karty sekcí */
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .speed-indicator {
+            color: var(--accent-yellow);
+            font-size: 0.95rem;
+            font-weight: 800;
+        }
+
+        /* Ovládání rychlosti a směru */
+        .drive-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .speed-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn-drive {
+            border: none;
+            border-radius: var(--radius-md);
+            padding: 18px 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.1s ease, filter 0.1s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-drive .icon {
+            font-size: 1.5rem;
+        }
+
+        .btn-drive.back-fast {
+            background: linear-gradient(180deg, #f97316, #c2410c);
+            box-shadow: 0 4px 0 #9a3412;
+        }
+
+        .btn-drive.back-slow {
+            background: linear-gradient(180deg, #fb923c, #ea580c);
+            box-shadow: 0 4px 0 #9a3412;
+        }
+
+        .btn-drive.fwd-slow {
+            background: linear-gradient(180deg, #34d399, #059669);
+            box-shadow: 0 4px 0 #065f46;
+        }
+
+        .btn-drive.fwd-fast {
+            background: linear-gradient(180deg, #10b981, #047857);
+            box-shadow: 0 4px 0 #064e3b;
+        }
+
+        /* Obří tlačítko STOP */
+        .btn-stop {
+            width: 100%;
+            padding: 24px;
+            border: none;
+            border-radius: var(--radius-md);
+            background: linear-gradient(180deg, #ef4444, #b91c1c);
+            box-shadow: 0 6px 0 #7f1d1d, 0 8px 20px rgba(239, 68, 68, 0.35);
+            color: white;
+            font-size: 1.8rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 4px 0;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+
+        .btn-drive:active, .btn-stop:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+        }
+
+        .btn-drive.active-speed {
+            outline: 3px solid #facc15;
+            outline-offset: 2px;
+        }
+
+        /* Mřížka zvukových efektů */
+        .sound-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .btn-sound {
+            background-color: #334155;
+            border: 1px solid #475569;
+            border-radius: var(--radius-md);
+            padding: 14px 6px;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #0f172a;
+            transition: transform 0.1s ease, background-color 0.15s ease;
+        }
+
+        .btn-sound .icon {
+            font-size: 1.6rem;
+        }
+
+        .btn-sound:active {
+            transform: translateY(2px);
+            background-color: #475569;
+            box-shadow: 0 1px 0 #0f172a;
+        }
+
+        /* Výběr barvy LED světla */
+        .led-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            justify-items: center;
+        }
+
+        .led-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .btn-led {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-led:active {
+            transform: scale(0.9);
+        }
+
+        .btn-led.selected {
+            border-color: #ffffff;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.7);
+            transform: scale(1.08);
+        }
+
+        .led-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* Stavový řádek / Log dole */
+        .log-bar {
+            background-color: #020617;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            word-break: break-word;
+        }
+
+        .log-bar.error {
+            border-color: rgba(239, 68, 68, 0.5);
+            color: #fca5a5;
+            background-color: rgba(127, 29, 29, 0.25);
+        }
+
+        .log-bar.success {
+            border-color: rgba(16, 185, 129, 0.4);
+            color: #6ee7b7;
+        }
+
+        /* Ztlumení ovládání, když není vlak připojen */
+        .disabled-section {
+            opacity: 0.55;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Hlavička a připojení -->
+        <header>
+            <div class="header-top">
+                <div class="title-group">
+                    <span style="font-size: 1.8rem;">🚂</span>
+                    <h1>Duplo Vlak</h1>
+                </div>
+                <div id="statusBadge" class="status-badge">
+                    <span class="status-dot"></span>
+                    <span id="statusText">Odpojeno</span>
+                </div>
+            </div>
+            <button id="connectBtn" class="btn-connect" type="button">
+                Připojit vlak
+            </button>
+        </header>
+
+        <!-- Ovládání jízdy (směr a rychlost) -->
+        <section id="driveSection" class="card disabled-section">
+            <div class="card-title">
+                <span>Ovládání jízdy</span>
+                <span id="speedIndicator" class="speed-indicator">Rychlost: 0</span>
+            </div>
+            <div class="drive-controls">
+                <!-- Jízda dopředu -->
+                <div class="speed-row">
+                    <button class="btn-drive fwd-fast" type="button" data-speed="90">
+                        <span class="icon">⏫</span>
+                        <span>Dopředu rychle</span>
+                    </button>
+                    <button class="btn-drive fwd-slow" type="button" data-speed="50">
+                        <span class="icon">🔼</span>
+                        <span>Dopředu pomalu</span>
+                    </button>
+                </div>
+
+                <!-- STOP -->
+                <button id="stopBtn" class="btn-stop" type="button" data-speed="0">
+                    <span>🛑</span>
+                    <span>STOP</span>
+                </button>
+
+                <!-- Jízda dozadu -->
+                <div class="speed-row">
+                    <button class="btn-drive back-fast" type="button" data-speed="-90">
+                        <span class="icon">⏬</span>
+                        <span>Zpět rychle</span>
+                    </button>
+                    <button class="btn-drive back-slow" type="button" data-speed="-50">
+                        <span class="icon">🔽</span>
+                        <span>Zpět pomalu</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Zvukové efekty -->
+        <section id="soundSection" class="card disabled-section">
+            <div class="card-title">
+                <span>Zvuky</span>
+            </div>
+            <div class="sound-grid">
+                <button class="btn-sound" type="button" data-sound="9">
+                    <span class="icon">📯</span>
+                    <span>Houkačka</span>
+                </button>
+                <button class="btn-sound" type="button" data-sound="3">
+                    <span class="icon">🛑</span>
+                    <span>Brzda</span>
+                </button>
+                <button class="btn-sound" type="button" data-sound="7">
+                    <span class="icon">💧</span>
+                    <span>Voda</span>
+                </button>
+                <button class="btn-sound" type="button" data-sound="10">
+                    <span class="icon">💨</span>
+                    <span>Pára</span>
+                </button>
+                <button class="btn-sound" type="button" data-sound="5">
+                    <span class="icon">🔔</span>
+                    <span>Odjezd</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Barva LED světla -->
+        <section id="ledSection" class="card disabled-section">
+            <div class="card-title">
+                <span>Přední světlo</span>
+            </div>
+            <div class="led-grid">
+                <div class="led-item" data-color="0">
+                    <button class="btn-led" type="button" style="background: #1e293b;" aria-label="Vypnout"></button>
+                    <span class="led-label">Vypnout</span>
+                </div>
+                <div class="led-item" data-color="9">
+                    <button class="btn-led" type="button" style="background: #ef4444;" aria-label="Červená"></button>
+                    <span class="led-label">Červená</span>
+                </div>
+                <div class="led-item" data-color="6">
+                    <button class="btn-led" type="button" style="background: #10b981;" aria-label="Zelená"></button>
+                    <span class="led-label">Zelená</span>
+                </div>
+                <div class="led-item" data-color="3">
+                    <button class="btn-led" type="button" style="background: #3b82f6;" aria-label="Modrá"></button>
+                    <span class="led-label">Modrá</span>
+                </div>
+                <div class="led-item" data-color="7">
+                    <button class="btn-led" type="button" style="background: #eab308;" aria-label="Žlutá"></button>
+                    <span class="led-label">Žlutá</span>
+                </div>
+                <div class="led-item" data-color="10">
+                    <button class="btn-led" type="button" style="background: #f8fafc;" aria-label="Bílá"></button>
+                    <span class="led-label">Bílá</span>
+                </div>
+                <div class="led-item" data-color="2">
+                    <button class="btn-led" type="button" style="background: #a855f7;" aria-label="Fialová"></button>
+                    <span class="led-label">Fialová</span>
+                </div>
+                <div class="led-item" data-color="5">
+                    <button class="btn-led" type="button" style="background: #06b6d4;" aria-label="Tyrkysová"></button>
+                    <span class="led-label">Tyrkysová</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Log / Stavová lišta -->
+        <footer id="logBar" class="log-bar">
+            <span>ℹ️</span>
+            <span id="logText">Zapni vlak (zelené tlačítko) a klikni na „Připojit vlak“.</span>
+        </footer>
+    </div>
+
+    <script>
+        // Konfigurace LEGO Wireless Protocol 3.0 (Powered Up / Duplo Hub No. 4)
+        const SERVICE_UUID = '00001623-1212-efde-1623-785feabcd123';
+        const CHARACTERISTIC_UUID = '00001624-1212-efde-1623-785feabcd123';
+
+        // Stavové proměnné pro Bluetooth připojení
+        let bluetoothDevice = null;
+        let gattServer = null;
+        let characteristic = null;
+        let isSending = false;
+
+        // Odkazy na HTML prvky
+        const connectBtn = document.getElementById('connectBtn');
+        const statusBadge = document.getElementById('statusBadge');
+        const statusText = document.getElementById('statusText');
+        const driveSection = document.getElementById('driveSection');
+        const soundSection = document.getElementById('soundSection');
+        const ledSection = document.getElementById('ledSection');
+        const speedIndicator = document.getElementById('speedIndicator');
+        const logBar = document.getElementById('logBar');
+        const logText = document.getElementById('logText');
+        const driveButtons = document.querySelectorAll('.btn-drive, #stopBtn');
+        const soundButtons = document.querySelectorAll('.btn-sound');
+        const ledItems = document.querySelectorAll('.led-item');
+
+        /**
+         * Zobrazení zprávy ve stavovém řádku dole
+         * @param {string} message - Text zprávy
+         * @param {'info'|'success'|'error'} type - Typ zprávy
+         */
+        function showLog(message, type = 'info') {
+            logBar.className = 'log-bar';
+            const iconSpan = logBar.querySelector('span:first-child');
+            
+            if (type === 'error') {
+                logBar.classList.add('error');
+                iconSpan.textContent = '⚠️';
+            } else if (type === 'success') {
+                logBar.classList.add('success');
+                iconSpan.textContent = '✅';
+            } else {
+                iconSpan.textContent = 'ℹ️';
+            }
+            
+            logText.textContent = message;
+        }
+
+        /**
+         * Aktualizace uživatelského rozhraní podle stavu připojení
+         * @param {boolean} connected - Zda je vlak připojen
+         */
+        function updateUI(connected) {
+            if (connected) {
+                statusBadge.classList.add('connected');
+                statusText.textContent = 'Připojeno';
+                connectBtn.textContent = 'Odpojit vlak';
+                connectBtn.classList.add('disconnect');
+                driveSection.classList.remove('disabled-section');
+                soundSection.classList.remove('disabled-section');
+                ledSection.classList.remove('disabled-section');
+            } else {
+                statusBadge.classList.remove('connected');
+                statusText.textContent = 'Odpojeno';
+                connectBtn.textContent = 'Připojit vlak';
+                connectBtn.classList.remove('disconnect');
+                driveSection.classList.add('disabled-section');
+                soundSection.classList.add('disabled-section');
+                ledSection.classList.add('disabled-section');
+                speedIndicator.textContent = 'Rychlost: 0';
+                clearActiveSpeedButtons();
+            }
+        }
+
+        /**
+         * Odeslání surového bajtového příkazu do LEGO Hubu přes BLE
+         * @param {number[]} bytes - Pole bajtů podle LEGO Wireless Protocol 3.0
+         * @param {string} description - Lidský popis pro log
+         */
+        async function sendCommand(bytes, description) {
+            if (!characteristic) {
+                showLog('Vlak není připojen.', 'error');
+                return;
+            }
+
+            // Ochrana proti zahlcení BLE fronty při rychlém mačkání
+            if (isSending) return;
+            isSending = true;
+
+            try {
+                const payload = new Uint8Array(bytes);
+                if (typeof characteristic.writeValueWithoutResponse === 'function') {
+                    await characteristic.writeValueWithoutResponse(payload);
+                } else {
+                    await characteristic.writeValue(payload);
+                }
+                showLog(`Odesláno: ${description}`, 'success');
+            } catch (error) {
+                console.error('Chyba při odesílání příkazu:', error);
+                showLog(`Chyba při komunikaci: ${error.message}`, 'error');
+            } finally {
+                isSending = false;
+            }
+        }
+
+        /**
+         * Nastavení rychlosti a směru motoru (Port 0x00)
+         * @param {number} speed - Signed int8 (-100 až 100)
+         */
+        async function setMotorSpeed(speed) {
+            // Převod znaménkového čísla (-100..100) na uint8 (0..255)
+            const speedByte = speed < 0 ? 256 + speed : speed;
+            // Délka zprávy je 8 bajtů: [0x08, 0x00, 0x81, 0x00, 0x11, 0x51, 0x00, speed]
+            const command = [0x08, 0x00, 0x81, 0x00, 0x11, 0x51, 0x00, speedByte];
+            
+            let label = 'STOP';
+            if (speed > 0) label = `Dopředu (${speed}%)`;
+            if (speed < 0) label = `Dozadu (${Math.abs(speed)}%)`;
+
+            speedIndicator.textContent = `Rychlost: ${speed}`;
+            await sendCommand(command, label);
+        }
+
+        /**
+         * Přehrání zvuku na Duplo vlaku (Port 0x01, mode 0x01)
+         * @param {number} soundCode - Kód zvuku (3, 5, 7, 9, 10)
+         * @param {string} soundName - Český název zvuku
+         */
+        async function playSound(soundCode, soundName) {
+            const command = [0x08, 0x00, 0x81, 0x01, 0x11, 0x51, 0x01, soundCode];
+            await sendCommand(command, `Zvuk – ${soundName}`);
+        }
+
+        /**
+         * Nastavení barvy předního LED světla na Hubu (Port 0x11, mode 0x00)
+         * @param {number} colorCode - Kód barvy (0, 2, 3, 5, 6, 7, 9, 10)
+         * @param {string} colorName - Český název barvy
+         */
+        async function setLedColor(colorCode, colorName) {
+            const command = [0x08, 0x00, 0x81, 0x11, 0x11, 0x51, 0x00, colorCode];
+            await sendCommand(command, `Světlo – ${colorName}`);
+        }
+
+        /**
+         * Zrušení zvýraznění u tlačítek rychlosti
+         */
+        function clearActiveSpeedButtons() {
+            driveButtons.forEach(btn => btn.classList.remove('active-speed'));
+        }
+
+        /**
+         * Připojení nebo odpojení od LEGO Duplo vlaku
+         */
+        async function toggleConnection() {
+            // Pokud jsme připojeni, odpojíme se
+            if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+                bluetoothDevice.gatt.disconnect();
+                return;
+            }
+
+            // Kontrola podpory Web Bluetooth v prohlížeči
+            if (!navigator.bluetooth) {
+                showLog('Tento prohlížeč nepodporuje Web Bluetooth. Na iPhonu použij aplikaci Bluefy.', 'error');
+                return;
+            }
+
+            try {
+                showLog('Hledám LEGO Duplo vlak...', 'info');
+                
+                bluetoothDevice = await navigator.bluetooth.requestDevice({
+                    filters: [{ services: [SERVICE_UUID] }]
+                });
+
+                bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnected);
+
+                showLog('Připojuji se k vlaku...', 'info');
+                gattServer = await bluetoothDevice.gatt.connect();
+
+                const service = await gattServer.getPrimaryService(SERVICE_UUID);
+                characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+
+                updateUI(true);
+                showLog(`Připojeno k: ${bluetoothDevice.name || 'Duplo Vlak'}`, 'success');
+            } catch (error) {
+                console.error('Chyba připojení:', error);
+                if (error.name === 'NotFoundError') {
+                    showLog('Výběr vlaku byl zrušen. Zkus to znovu.', 'info');
+                } else {
+                    showLog(`Nepodařilo se připojit: ${error.message}`, 'error');
+                }
+                updateUI(false);
+            }
+        }
+
+        /**
+         * Handler pro událost odpojení zařízení
+         */
+        function onDisconnected() {
+            characteristic = null;
+            gattServer = null;
+            updateUI(false);
+            showLog('Vlak byl odpojen.', 'info');
+        }
+
+        // --- Přiřazení posluchačů událostí ---
+
+        connectBtn.addEventListener('click', toggleConnection);
+
+        driveButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const speed = parseInt(button.getAttribute('data-speed'), 10);
+                clearActiveSpeedButtons();
+                if (speed !== 0) {
+                    button.classList.add('active-speed');
+                }
+                setMotorSpeed(speed);
+            });
+        });
+
+        soundButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const soundCode = parseInt(button.getAttribute('data-sound'), 10);
+                const soundName = button.querySelector('span:last-child').textContent;
+                playSound(soundCode, soundName);
+            });
+        });
+
+        ledItems.forEach(item => {
+            item.addEventListener('click', () => {
+                const colorCode = parseInt(item.getAttribute('data-color'), 10);
+                const colorName = item.querySelector('.led-label').textContent;
+                
+                // Vizuální označení vybrané barvy
+                document.querySelectorAll('.btn-led').forEach(b => b.classList.remove('selected'));
+                item.querySelector('.btn-led').classList.add('selected');
+                
+                setLedColor(colorCode, colorName);
+            });
+        });
+    </script>
+</body>
+</html>
